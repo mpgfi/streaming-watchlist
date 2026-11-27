@@ -1,5 +1,5 @@
 {
- "lastChecked": "20 Nov 2026",
+ "lastChecked": "27 Nov 2026",
  "shows": [
   {
    "title": "Blade Runner 2099",
@@ -16,40 +16,6 @@
    "slug": "blade-runner-2099",
    "tvmazeId": 60458,
    "trailer": "vfTiEyJTcjU",
-   "major": true
-  },
-  {
-   "title": "The Empress / Kejsarinnan (S3)",
-   "service": "Netflix",
-   "type": "Returning season",
-   "genre": "Historical drama",
-   "date": "2026-11-12",
-   "dateLabel": "12 Nov 2026",
-   "status": "Confirmed",
-   "notes": "Sista säsongen",
-   "source": "hurbra.se",
-   "rt": 83,
-   "mc": null,
-   "slug": "the-empress-kejsarinnan-s3",
-   "tvmazeId": 59746,
-   "trailer": "Rrg7p78KrBk",
-   "major": true
-  },
-  {
-   "title": "The Rings of Power (S3)",
-   "service": "Prime Video",
-   "type": "Returning season",
-   "genre": "Fantasy",
-   "date": "2026-11-11",
-   "dateLabel": "11 Nov 2026",
-   "status": "Confirmed",
-   "notes": "",
-   "source": "moviezine.se, tomsguide.com",
-   "rt": 84,
-   "mc": 70,
-   "slug": "the-rings-of-power-s3",
-   "tvmazeId": 33352,
-   "trailer": "I_n4aqsFiGE",
    "major": true
   },
   {
@@ -164,22 +130,6 @@
    "major": true
   },
   {
-   "title": "The Paper (S2)",
-   "service": "SkyShowtime",
-   "type": "Returning season",
-   "genre": "Comedy",
-   "date": "2026-11-06",
-   "dateLabel": "6 Nov 2026",
-   "status": "Confirmed",
-   "notes": "Mockumentär från skaparna av The Office",
-   "source": "hurbra.se",
-   "rt": 81,
-   "mc": null,
-   "slug": "the-paper-s2",
-   "tvmazeId": 84611,
-   "major": true
-  },
-  {
    "title": "Only Murders in the Building (S6)",
    "service": "Disney+",
    "type": "Top rated",
@@ -209,36 +159,6 @@
    "rt": null,
    "mc": null,
    "slug": "the-altruists",
-   "major": true
-  },
-  {
-   "title": "The Institute (S2)",
-   "service": "HBO Max",
-   "type": "Returning season",
-   "genre": "Thriller",
-   "date": "2026-11-08",
-   "dateLabel": "8 Nov 2026",
-   "status": "Confirmed",
-   "notes": "Stephen King-adaption. Nytt avsnitt varje vecka.",
-   "source": "hurbra.se",
-   "rt": null,
-   "mc": null,
-   "slug": "the-institute-s2",
-   "major": true
-  },
-  {
-   "title": "The Good Daughter",
-   "service": "HBO Max",
-   "type": "New series",
-   "genre": "Thriller",
-   "date": "2026-11-12",
-   "dateLabel": "12 Nov 2026",
-   "status": "Confirmed",
-   "notes": "Thriller baserad på Karin Slaughters roman, med Rose Byrne och Meghann Fahy. Alla sex avsnitt släpps på en gång.",
-   "source": "hurbra.se, moviezine.se",
-   "rt": null,
-   "mc": null,
-   "slug": "the-good-daughter",
    "major": true
   },
   {
@@ -684,22 +604,6 @@
    "slug": "chernobyl",
    "major": true,
    "topRated": true
-  },
-  {
-   "title": "Rivals (S2, del 2)",
-   "service": "Disney+",
-   "type": "Returning season",
-   "genre": "Comedy / drama",
-   "date": "2026-11-11",
-   "dateLabel": "11 Nov 2026",
-   "status": "Confirmed",
-   "notes": "Andra halvan av säsong 2",
-   "source": "hurbra.se, moviezine.se",
-   "rt": null,
-   "mc": null,
-   "slug": "rivals-s2",
-   "major": true,
-   "added": "2026-11-17"
   },
   {
    "title": "Trinity",
