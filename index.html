@@ -126,7 +126,7 @@
   <footer>
     Datum markerade som Rapporterad kommer från internationella eller sekundära tablåer och kan skilja sig i Sverige.
     Betygen gäller hela serien: Rotten Tomatoes kritikerbetyg och Metacritic Metascore. Tomt betyg betyder att serien inte har släppts än eller inte finns listad.
-    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 29. Uppdateras varje vecka, på fredagar. Beskrivningar och avsnittsuppgifter kommer från TVmaze och är på engelska. Markeringen Sedd sparas bara i den här webbläsaren.
+    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 30. Uppdateras varje vecka, på fredagar. Beskrivningar och avsnittsuppgifter kommer från TVmaze och är på engelska. Markeringen Sedd sparas bara i den här webbläsaren.
   </footer>
 </div>
 <div id="tr" hidden role="dialog" aria-label="Trailer">
@@ -136,7 +136,7 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let DATA = [], loaded = false, query = "", hideWatched = false;
+let DATA = [], loaded = false, query = "", showWatched = false;
 const serviceSel = new Set(), genreSel = new Set();   // empty = "Alla"
 const GENRES = [["Drama", /drama/i, "Drama"], ["Comedy", /comed|sitcom/i, "Komedi"], ["Sci-fi", /sci-?fi|science/i, "Sci-fi"], ["Fantasy", /fantasy/i, "Fantasy"], ["Thriller", /thriller|mystery|spy/i, "Thriller"],
   ["Crime", /crime/i, "Kriminal"], ["Horror", /horror/i, "Skräck"], ["Action", /action|adventure/i, "Action"], ["Documentary", /documentar|true crime|nature|history/i, "Dokumentär"],
@@ -212,14 +212,14 @@ function renderBar() {
   const present = GENRES.filter(([n, re]) => DATA.some(r => re.test(genreText(r)))).map(g => g[0]);
   [...genreSel].forEach(x => { if (!present.includes(x)) genreSel.delete(x); });
   $("#viewbar").innerHTML = `<button class="chip viewbtn" id="view" aria-pressed="false">${compact ? "Fäll ut alla" : "Fäll ihop alla"}</button>` +
-    `<label class="toggle"><input type="checkbox" id="hw" ${hideWatched ? "checked" : ""}> Dölj sedda</label>`;
+    `<label class="toggle"><input type="checkbox" id="hw" ${showWatched ? "checked" : ""}> Visa sedda</label>`;
   $("#bar").innerHTML = '<span class="glabel">Tjänster</span>' + ["All", ...services].map(s =>
     `<button class="chip" data-s="${esc(s)}" aria-pressed="${s === "All" ? serviceSel.size === 0 : serviceSel.has(s)}">${s === "All" ? "Alla" : esc(s)}</button>`).join("");
   $("#genres").innerHTML = '<span class="glabel">Genre</span>' + ["All", ...present].map(g => `<button class="chip" data-gn="${esc(g)}" aria-pressed="${g === "All" ? genreSel.size === 0 : genreSel.has(g)}">${g === "All" ? "Alla" : esc(GLABEL[g] || g)}</button>`).join("");
   document.querySelectorAll(".chip[data-gn]").forEach(b => b.onclick = () => { const g = b.dataset.gn; if (g === "All") genreSel.clear(); else if (genreSel.has(g)) genreSel.delete(g); else genreSel.add(g); render(); });
   $("#view").onclick = () => { compact = !compact; rowOv = {}; grpCollapsed = {}; try { localStorage.setItem("compact", compact ? "1" : "0"); } catch (e) {} keep("rowOv", rowOv); keep("grpCollapsed", grpCollapsed); render(); };
   document.querySelectorAll(".chip[data-s]").forEach(b => b.onclick = () => { const v = b.dataset.s; if (v === "All") serviceSel.clear(); else if (serviceSel.has(v)) serviceSel.delete(v); else serviceSel.add(v); render(); });
-  $("#hw").onchange = (e) => { hideWatched = e.target.checked; renderList(); };
+  $("#hw").onchange = (e) => { showWatched = e.target.checked; renderList(); };
 }
 
 function renderList() {
@@ -229,7 +229,7 @@ function renderList() {
     (!serviceSel.size || serviceSel.has(r.service)) &&
     (!genreSel.size || [...genreSel].some(n => (GENRES.find(g => g[0] === n)[1]).test(genreText(r)))) &&
     (!query || r.title.toLowerCase().includes(query) || (r.genre || "").toLowerCase().includes(query)) &&
-    !(hideWatched && isWatched(r)));
+    (showWatched || !isWatched(r)));
   if (!rows.length) { $("#out").innerHTML = '<p class="empty">Inget matchar.</p>'; return; }
   const by = {};
   rows.forEach(r => (by[r.service] = by[r.service] || []).push(r));
