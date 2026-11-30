@@ -126,7 +126,7 @@
   <footer>
     Datum markerade som Rapporterad kommer från internationella eller sekundära tablåer och kan skilja sig i Sverige.
     Betygen gäller hela serien: Rotten Tomatoes kritikerbetyg och Metacritic Metascore. Tomt betyg betyder att serien inte har släppts än eller inte finns listad.
-    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 30. Uppdateras varje vecka, på fredagar. Beskrivningar och avsnittsuppgifter kommer från TVmaze och är på engelska. Markeringen Sedd sparas bara i den här webbläsaren.
+    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 31. Uppdateras varje vecka, på fredagar. Beskrivningar och avsnittsuppgifter kommer från TVmaze och är på engelska. Valet att dölja en titel sparas bara i den här webbläsaren.
   </footer>
 </div>
 <div id="tr" hidden role="dialog" aria-label="Trailer">
@@ -212,7 +212,7 @@ function renderBar() {
   const present = GENRES.filter(([n, re]) => DATA.some(r => re.test(genreText(r)))).map(g => g[0]);
   [...genreSel].forEach(x => { if (!present.includes(x)) genreSel.delete(x); });
   $("#viewbar").innerHTML = `<button class="chip viewbtn" id="view" aria-pressed="false">${compact ? "Fäll ut alla" : "Fäll ihop alla"}</button>` +
-    `<label class="toggle"><input type="checkbox" id="hw" ${showWatched ? "checked" : ""}> Visa sedda</label>`;
+    `<label class="toggle"><input type="checkbox" id="hw" ${showWatched ? "checked" : ""}> Visa dolda</label>`;
   $("#bar").innerHTML = '<span class="glabel">Tjänster</span>' + ["All", ...services].map(s =>
     `<button class="chip" data-s="${esc(s)}" aria-pressed="${s === "All" ? serviceSel.size === 0 : serviceSel.has(s)}">${s === "All" ? "Alla" : esc(s)}</button>`).join("");
   $("#genres").innerHTML = '<span class="glabel">Genre</span>' + ["All", ...present].map(g => `<button class="chip" data-gn="${esc(g)}" aria-pressed="${g === "All" ? genreSel.size === 0 : genreSel.has(g)}">${g === "All" ? "Alla" : esc(GLABEL[g] || g)}</button>`).join("");
@@ -269,7 +269,7 @@ function renderList() {
           ${r.notes ? `<div class="note">${esc(r.notes)}</div>` : ""}
           <div class="src"><span>Källa: ${esc(r.source)}</span>
             <span class="acts">${(r.date && n !== null && n >= 0) ? `<button class="calbtn" data-cal="${esc(r.title)}" title="Ladda ner en kalenderhändelse med påminnelse (öppnas i Apple Kalender)">📅 Lägg i kalendern</button>` : ""}${r.trailer ? `<button class="trbtn" data-tr="${esc(r.trailer)}" data-tt="${esc(r.title)}">▶ Se trailer</button>` : ""}
-            <label><input type="checkbox" data-t="${esc(wKey(r))}" ${isW ? "checked" : ""}> Sedd</label></span></div>
+            <label><input type="checkbox" data-t="${esc(wKey(r))}" ${isW ? "checked" : ""}> Dölj</label></span></div>
         </div>`;
       }).join("") + (gc ? "" : "</div>");
   }).join("");
