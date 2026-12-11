@@ -111,6 +111,25 @@
     .desc, .note, .src { grid-column: 1 / -1; }
     .topsearch { position: static; display: block; width: 100%; margin: 0 0 12px; }
   }
+  .rmbtn { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .rmbtn:hover { border-color: var(--accent); }
+  .rmbtn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #rmdlg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #rmdlg[hidden] { display: none; }
+  #rmdlg .box { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); width: min(460px, 100%); max-height: 90vh; overflow: auto; padding: 18px 18px 16px; }
+  #rmdlg h3 { margin: 0 0 8px; font-size: 18px; }
+  #rmdlg p { margin: 0 0 10px; font-size: 14px; }
+  #rmdlg .fine { color: var(--muted); font-size: 12px; }
+  #rmdlg input[type=email], #rmdlg input[type=text] { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 8px 10px; font: inherit; margin-bottom: 8px; }
+  #rmdlg .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  #rmdlg .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  #rmdlg .btn { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+  #rmdlg .btn.alt { background: transparent; color: var(--text); border-color: var(--line); }
+  #rmdlg .btn.danger { background: transparent; color: var(--text); border-color: #c0392b; }
+  #rmdlg ul { list-style: none; margin: 0 0 10px; padding: 0; }
+  #rmdlg li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  #rmdlg li button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; }
+  #rmdlg .err { color: #c0392b; font-size: 13px; min-height: 1em; }
 </style>
 </head>
 <body>
@@ -126,9 +145,10 @@
   <footer>
     Datum markerade som Rapporterad kommer från internationella eller sekundära tablåer och kan skilja sig i Sverige.
     Betygen gäller hela serien: Rotten Tomatoes kritikerbetyg och Metacritic Metascore. Tomt betyg betyder att serien inte har släppts än eller inte finns listad.
-    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 31. Uppdateras varje vecka, på fredagar. Beskrivningar och avsnittsuppgifter kommer från TVmaze och är på engelska. Valet att dölja en titel sparas bara i den här webbläsaren.
+    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 32. Uppdateras varje vecka, på fredagar. Beskrivningar och avsnittsuppgifter kommer från TVmaze och är på engelska. Valet att dölja en titel sparas bara i den här webbläsaren.
   </footer>
 </div>
+<div id="rmdlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rmh" id="rmbox"></div></div>
 <div id="tr" hidden role="dialog" aria-label="Trailer">
   <div class="bar2" id="trbar"><span class="ttl" id="trtitle"></span><a id="trlink" target="_blank" rel="noopener">Öppna på YouTube</a><button id="trx" aria-label="Stäng trailern">×</button></div>
   <div class="vid" id="trvid"></div>
@@ -138,6 +158,110 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let DATA = [], loaded = false, query = "", showWatched = false;
 const serviceSel = new Set(), genreSel = new Set();   // empty = "Alla"
+
+// ---------------------------------------------------------------------------------------------
+// Mejlpåminnelser. Kräver den lilla PHP-delen i mappen remind/ på din server (se remind/README.md).
+// Sätt REMIND_API till adressen till api.php, t.ex. "remind/api.php". Tom sträng = funktionen är dold.
+const REMIND_API = "";
+let rmTok = "", rmEmail = "", rmWatch = [], rmView = "form", rmPendingSlug = "", rmMsg = "", rmErr = "", rmBusy = false, rmConfirmDel = false;
+try { rmTok = localStorage.getItem("rmTok") || ""; } catch (e) {}
+const rmHas = (slug) => rmWatch.some(w => w.t === "slug" && w.v === slug);
+function rmBtn(r) {
+  const on = rmHas(r.slug);
+  return `<button class="rmbtn ${on ? "on" : ""}" data-rm="${esc(r.slug)}" aria-pressed="${on}" title="${on ? "Du får mejl när den här titeln ändras. Klicka för att sluta bevaka." : "Få ett mejl när den här titeln får ett datum, en ändring eller premiär"}">${on ? "🔔 Bevakas" : "🔔 Bevaka"}</button>`;
+}
+async function rmCall(body) {
+  const res = await fetch(REMIND_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let j = {}; try { j = await res.json(); } catch (e) {}
+  if (res.status === 401) { rmTok = ""; rmEmail = ""; rmWatch = []; try { localStorage.removeItem("rmTok"); } catch (e) {} const err = new Error("Du har loggats ut. Fyll i din adress igen."); err.auth = true; throw err; }
+  if (!res.ok || j.error) throw new Error(j.error || "Något gick fel. Försök igen senare.");
+  return j;
+}
+function rmApply(j) { rmEmail = j.email || rmEmail; rmWatch = j.watch || []; }
+async function rmLoad() {
+  if (!REMIND_API || !rmTok) return;
+  try { rmApply(await rmCall({ a: "me", token: rmTok })); } catch (e) {}
+  renderList(); if (!$("#rmdlg").hidden) rmRender();
+}
+function rmOpen(slug) {
+  rmPendingSlug = slug || ""; rmErr = ""; rmMsg = ""; rmConfirmDel = false;
+  rmView = rmTok ? "manage" : "form";
+  $("#rmdlg").hidden = false; rmRender();
+}
+function rmClose() { $("#rmdlg").hidden = true; }
+async function rmToggle(slug) {
+  if (!rmTok) return rmOpen(slug);
+  const was = rmHas(slug);
+  try { rmApply(await rmCall({ a: was ? "unwatch" : "watch", token: rmTok, t: "slug", v: slug })); }
+  catch (e) { if (e.auth) { rmOpen(slug); rmErr = e.message; rmRender(); } else alert(e.message); }
+  renderList();
+}
+function rmTitle(w) { if (w.t === "kw") return "Titel som innehåller ”" + w.v + "”"; const r = DATA.find(x => x.slug === w.v); return r ? r.title : w.v; }
+function rmRender() {
+  const box = $("#rmbox"); let h = "";
+  if (rmView === "sent") {
+    h = `<h3 id="rmh">Kolla din inkorg</h3><p>Vi har skickat ett mejl till dig. Klicka på länken i mejlet för att bekräfta, så startar bevakningen. Kolla även skräpposten.</p><p class="fine">Inget skickas till dig förrän du har bekräftat. Länken gäller i två dygn.</p><div class="btns"><button class="btn" data-x="close">Stäng</button></div>`;
+  } else if (rmView === "form") {
+    const t = rmPendingSlug ? (DATA.find(x => x.slug === rmPendingSlug) || {}).title : "";
+    h = `<h3 id="rmh">Få påminnelse på mejl</h3>${t ? `<p>Bevakar: <b>${esc(t)}</b></p>` : ""}<p>Skriv din e-postadress. Du får ett mejl att bekräfta, och därefter ett mejl bara när en titel du bevakar får ett datum, ändras eller har premiär.</p>
+      <form id="rmform"><input type="email" id="rmemail" placeholder="din@adress.se" autocomplete="email" required maxlength="254" aria-label="E-postadress"><input class="hp" type="text" id="rmhp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="err" id="rmerr">${esc(rmErr)}</div><div class="btns"><button class="btn" type="submit"${rmBusy ? " disabled" : ""}>Skicka bekräftelse</button><button class="btn alt" type="button" data-x="close">Avbryt</button></div></form>
+      <p class="fine" style="margin-top:12px">Adressen sparas på den här sidans server och används bara för dina bevakningar. Du kan radera den när som helst, och varje mejl har en avregistreringslänk. Andra användare ser aldrig din adress.</p>`;
+  } else {
+    const items = rmWatch.map((w, i) => `<li><span>${esc(rmTitle(w))}</span><button data-un="${i}" aria-label="Sluta bevaka ${esc(rmTitle(w))}" title="Sluta bevaka">×</button></li>`).join("");
+    h = `<h3 id="rmh">Mina påminnelser</h3>${rmMsg ? `<p>${esc(rmMsg)}</p>` : ""}<p class="fine">Mejl skickas till ${esc(rmEmail || "din adress")}.</p>
+      ${items ? `<ul>${items}</ul>` : `<p>Du bevakar inget än. Klicka på 🔔 Bevaka vid en titel, eller lägg till en titel som inte finns på listan än nedan.</p>`}
+      <form id="rmkw"><input type="text" id="rmkwi" placeholder="Bevaka en titel som inte finns än, t.ex. Landman" maxlength="60" aria-label="Titel att bevaka"><div class="err" id="rmerr">${esc(rmErr)}</div><div class="btns"><button class="btn" type="submit">Lägg till</button></div></form>
+      <div class="btns" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button class="btn alt" data-x="close">Stäng</button><button class="btn alt" data-x="logout">Logga ut här</button>
+      ${rmConfirmDel ? `<button class="btn danger" data-x="delete2">Ja, radera allt</button>` : `<button class="btn danger" data-x="delete">Radera min adress</button>`}</div>`;
+  }
+  box.innerHTML = h;
+  const f = $("#rmform"); if (f) { f.onsubmit = rmSubmit; setTimeout(() => $("#rmemail") && $("#rmemail").focus(), 30); }
+  const k = $("#rmkw"); if (k) k.onsubmit = rmAddKw;
+  box.querySelectorAll("[data-un]").forEach(b => b.onclick = rmUnwatch);
+  box.querySelectorAll("[data-x]").forEach(b => b.onclick = rmAction);
+}
+async function rmSubmit(e) {
+  e.preventDefault(); if (rmBusy) return;
+  rmBusy = true; rmErr = ""; const email = $("#rmemail").value.trim();
+  try {
+    await rmCall({ a: "subscribe", email, website: $("#rmhp").value, watch: rmPendingSlug ? [{ t: "slug", v: rmPendingSlug }] : [] });
+    rmView = "sent";
+  } catch (er) { rmErr = er.message; }
+  rmBusy = false; rmRender();
+}
+async function rmAddKw(e) {
+  e.preventDefault(); const v = $("#rmkwi").value.trim(); if (!v) return; rmErr = ""; rmMsg = "";
+  try { rmApply(await rmCall({ a: "watch", token: rmTok, t: "kw", v })); } catch (er) { rmErr = er.message; if (er.auth) rmView = "form"; }
+  rmRender(); renderList();
+}
+async function rmUnwatch(e) {
+  const w = rmWatch[Number(e.currentTarget.dataset.un)]; if (!w) return; rmErr = ""; rmMsg = "";
+  try { rmApply(await rmCall({ a: "unwatch", token: rmTok, t: w.t, v: w.v })); } catch (er) { rmErr = er.message; if (er.auth) rmView = "form"; }
+  rmRender(); renderList();
+}
+async function rmAction(e) {
+  const x = e.currentTarget.dataset.x;
+  if (x === "close") return rmClose();
+  if (x === "delete") { rmConfirmDel = true; return rmRender(); }
+  try {
+    if (x === "delete2") await rmCall({ a: "delete", token: rmTok });
+    if (x === "logout") await rmCall({ a: "logout", token: rmTok });
+  } catch (er) { if (!er.auth) { rmErr = er.message; return rmRender(); } }
+  rmTok = ""; rmEmail = ""; rmWatch = []; rmConfirmDel = false; try { localStorage.removeItem("rmTok"); } catch (er) {}
+  rmView = "form"; rmPendingSlug = ""; rmMsg = ""; rmClose(); renderList();
+}
+function rmInit() {
+  if (!REMIND_API) return;
+  $("#rmdlg").onclick = (e) => { if (e.target.id === "rmdlg") rmClose(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#rmdlg").hidden) rmClose(); });
+  const m = /^#rm=([a-f0-9]{24}\.[a-f0-9]{32})$/.exec(location.hash);
+  if (m) {
+    rmTok = m[1]; try { localStorage.setItem("rmTok", rmTok); } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.search);
+    rmLoad().then(() => { rmOpen(); rmMsg = "Klart! Din adress är bekräftad och bevakningen är igång."; rmRender(); });
+  } else rmLoad();
+}
 const GENRES = [["Drama", /drama/i, "Drama"], ["Comedy", /comed|sitcom/i, "Komedi"], ["Sci-fi", /sci-?fi|science/i, "Sci-fi"], ["Fantasy", /fantasy/i, "Fantasy"], ["Thriller", /thriller|mystery|spy/i, "Thriller"],
   ["Crime", /crime/i, "Kriminal"], ["Horror", /horror/i, "Skräck"], ["Action", /action|adventure/i, "Action"], ["Documentary", /documentar|true crime|nature|history/i, "Dokumentär"],
   ["Reality", /reality|game show|talk|dating|competition/i, "Reality"], ["Animation", /animat|anime|cartoon|children/i, "Animation"]];
@@ -189,7 +313,7 @@ const tType = (t) => T_TYPE[t] || t || "";
 const tStatus = (t) => T_STATUS[t] || t || "";
 const MONTHS_SV = { Jan: "jan", Feb: "feb", Mar: "mars", Apr: "apr", May: "maj", Jun: "juni", Jul: "juli", Aug: "aug", Sep: "sep", Oct: "okt", Nov: "nov", Dec: "dec" };
 function tDate(t) {
-  return String(t || "").replace(/^Streaming now$/i, "Streamas nu").replace(/\(date TBA\)/i, "(datum ej klart)").replace(/\(date TBC\)/i, "(datum ej klart)")
+  return String(t || "").replace(/^Streaming now$/i, "Streamas nu").replace(/\((?:date )?T(?:BA|BC)\)/i, "(datum ej klart)")
     .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => MONTHS_SV[m]);
 }
 const GENRE_SV = [[/animated fantasy/gi, "animerad fantasy"], [/adult animation/gi, "vuxenanimation"], [/historical drama/gi, "historiskt drama"], [/period drama/gi, "kostymdrama"],
@@ -212,7 +336,8 @@ function renderBar() {
   const present = GENRES.filter(([n, re]) => DATA.some(r => re.test(genreText(r)))).map(g => g[0]);
   [...genreSel].forEach(x => { if (!present.includes(x)) genreSel.delete(x); });
   $("#viewbar").innerHTML = `<button class="chip viewbtn" id="view" aria-pressed="false">${compact ? "Fäll ut alla" : "Fäll ihop alla"}</button>` +
-    `<label class="toggle"><input type="checkbox" id="hw" ${showWatched ? "checked" : ""}> Visa dolda</label>`;
+    `<label class="toggle"><input type="checkbox" id="hw" ${showWatched ? "checked" : ""}> Visa dolda</label>` +
+    (REMIND_API ? `<button class="chip" id="rmopen" style="margin-left:auto">🔔 Mina påminnelser</button>` : "");
   $("#bar").innerHTML = '<span class="glabel">Tjänster</span>' + ["All", ...services].map(s =>
     `<button class="chip" data-s="${esc(s)}" aria-pressed="${s === "All" ? serviceSel.size === 0 : serviceSel.has(s)}">${s === "All" ? "Alla" : esc(s)}</button>`).join("");
   $("#genres").innerHTML = '<span class="glabel">Genre</span>' + ["All", ...present].map(g => `<button class="chip" data-gn="${esc(g)}" aria-pressed="${g === "All" ? genreSel.size === 0 : genreSel.has(g)}">${g === "All" ? "Alla" : esc(GLABEL[g] || g)}</button>`).join("");
@@ -220,6 +345,7 @@ function renderBar() {
   $("#view").onclick = () => { compact = !compact; rowOv = {}; grpCollapsed = {}; try { localStorage.setItem("compact", compact ? "1" : "0"); } catch (e) {} keep("rowOv", rowOv); keep("grpCollapsed", grpCollapsed); render(); };
   document.querySelectorAll(".chip[data-s]").forEach(b => b.onclick = () => { const v = b.dataset.s; if (v === "All") serviceSel.clear(); else if (serviceSel.has(v)) serviceSel.delete(v); else serviceSel.add(v); render(); });
   $("#hw").onchange = (e) => { showWatched = e.target.checked; renderList(); };
+  if ($("#rmopen")) $("#rmopen").onclick = () => rmOpen();
 }
 
 function renderList() {
@@ -268,12 +394,13 @@ function renderList() {
           ${descHtml ? `<div class="desc">${descHtml}</div>` : ""}
           ${r.notes ? `<div class="note">${esc(r.notes)}</div>` : ""}
           <div class="src"><span>Källa: ${esc(r.source)}</span>
-            <span class="acts">${(r.date && n !== null && n >= 0) ? `<button class="calbtn" data-cal="${esc(r.title)}" title="Ladda ner en kalenderhändelse med påminnelse (öppnas i Apple Kalender)">📅 Lägg i kalendern</button>` : ""}${r.trailer ? `<button class="trbtn" data-tr="${esc(r.trailer)}" data-tt="${esc(r.title)}">▶ Se trailer</button>` : ""}
+            <span class="acts">${(r.date && n !== null && n >= 0) ? `<button class="calbtn" data-cal="${esc(r.title)}" title="Ladda ner en kalenderhändelse med påminnelse (öppnas i Apple Kalender)">📅 Lägg i kalendern</button>` : ""}${REMIND_API ? rmBtn(r) : ""}${r.trailer ? `<button class="trbtn" data-tr="${esc(r.trailer)}" data-tt="${esc(r.title)}">▶ Se trailer</button>` : ""}
             <label><input type="checkbox" data-t="${esc(wKey(r))}" ${isW ? "checked" : ""}> Dölj</label></span></div>
         </div>`;
       }).join("") + (gc ? "" : "</div>");
   }).join("");
   document.querySelectorAll("button[data-cal]").forEach(b => b.onclick = () => { const r = DATA.find(x => x.title === b.dataset.cal); if (r) downloadIcs(r); });
+  document.querySelectorAll("button[data-rm]").forEach(b => b.onclick = () => rmToggle(b.dataset.rm));
   document.querySelectorAll("button[data-tr]").forEach(b => b.onclick = () => openTrailer(b.dataset.tr, b.dataset.tt));
   document.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => {
     const t = b.dataset.c; rowOv[t] = !isCollapsed(t); keep("rowOv", rowOv); renderList();
@@ -340,6 +467,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tr"
 })();
 $("#q").oninput = (e) => { query = e.target.value.toLowerCase(); renderList(); };
 render();
+rmInit();
 $("#nextup").textContent = nextUpdateText();
 
 const DATA_URL = "https://raw.githubusercontent.com/mpgfi/streaming-watchlist/main/watchlist.json";
