@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filmbevakning: högt betygsatta filmer på streaming</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1f27; --muted: #5d6675; --line: #e2e5ea;
+    --accent: #1f3864; --accent-ink: #ffffff; --pg: #dddddd; --pg-text: #12161d; --pg-muted: #1f252e;
+    --ok-bg: #e2efda; --ok-ink: #2d5a1b; --warn-bg: #fff2cc; --warn-ink: #7a5b00; --info-bg: #e7edf8; --info-ink: #1f3864;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151b; --card: #1b1f27; --text: #e8ebf0; --muted: #9aa3b2; --line: #2b313c;
+      --accent: #8fb0ee; --accent-ink: #0d1626; --pg: #12151b; --pg-text: #e8ebf0; --pg-muted: #9aa3b2;
+      --ok-bg: #1f3a1a; --ok-ink: #b7e3a3; --warn-bg: #3d3210; --warn-ink: #f0d27a; --info-bg: #1d2a44; --info-ink: #b9cdf5;
+    }
+  }
+  :root[data-theme="dark"] {
+      --bg: #12151b; --card: #1b1f27; --text: #e8ebf0; --muted: #9aa3b2; --line: #2b313c;
+      --accent: #8fb0ee; --accent-ink: #0d1626; --pg: #12151b; --pg-text: #e8ebf0; --pg-muted: #9aa3b2;
+      --ok-bg: #1f3a1a; --ok-ink: #b7e3a3; --warn-bg: #3d3210; --warn-ink: #f0d27a; --info-bg: #1d2a44; --info-ink: #b9cdf5;
+    }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--pg); color: var(--pg-text); font: 15px/1.45 Arial, Helvetica, sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 56px max(16px, env(safe-area-inset-right, 0px)); }
+  .row > div { min-width: 0; }
+  .skel { height: 74px; border-radius: var(--radius); background: var(--line); opacity: .5; margin-bottom: 10px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: var(--pg-muted); margin: 0 0 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .search { margin-left: auto; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 7px 10px; font: inherit; min-width: 190px; }
+  .toggle { color: var(--pg-muted); display: flex; align-items: center; gap: 6px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); }
+  h2 span { color: var(--pg-muted); font-weight: normal; font-size: 13px; margin-left: 6px; }
+  .grid { display: grid; gap: 10px; }
+  .row { color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px 12px 8px;
+         display: grid; grid-template-columns: 30px 150px 1fr auto; gap: 6px 14px; align-items: start; }
+  .row.collapsed { grid-template-columns: 30px 1fr auto; padding-block: 6px; align-items: center; }
+  .row.collapsed .title { font-size: 15px; }
+  .chev { width: 30px; height: 30px; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 6px;
+          display: flex; align-items: center; justify-content: center; padding: 0; grid-column: 1; grid-row: 1; }
+  .chev:hover { background: var(--line); color: var(--text); }
+  .chev svg { width: 14px; height: 14px; transition: transform .15s; transform: rotate(90deg); }
+  .collapsed .chev svg, .grp.collapsed .chev svg { transform: rotate(0deg); }
+  .art { width: 150px; height: 150px; background: #333333; border-radius: 6px; overflow: hidden; grid-column: 2; grid-row: 1 / span 4; }
+  .ph { width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:6px; padding:10px; color:#e8ebf0; background:linear-gradient(160deg,#2b3a5c,#1b1f27); font-size:14px; }
+  .ph b { text-decoration: none; }
+  .ph span { opacity:.7; font-size:12px; }
+  .art img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+  .row > .main { grid-column: 3; min-width: 0; }
+  .row > .right { grid-column: 4; }
+  .row.collapsed > .main { grid-column: 2; }
+  .row.collapsed > .right { grid-column: 3; }
+  .desc { grid-column: 3 / -1; font-size: 13px; color: var(--text); }
+  .more { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0 2px; }
+  .viewbtn { margin-right: 12px; border-color: var(--accent); }
+  .wrap { position: relative; }
+  .topsearch { position: absolute; top: 24px; right: max(16px, env(safe-area-inset-right, 0px)); margin: 0; width: 230px; min-width: 0; }
+  .calbtn { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .calbtn:hover { border-color: var(--accent); }
+  .trbtn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .src .acts { display: flex; align-items: center; gap: 14px; }
+  #tr { position: fixed; right: 20px; bottom: 20px; width: 480px; min-width: 280px; max-width: calc(100vw - 16px); z-index: 50; background: #111; color: #fff;
+        border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.45); overflow: hidden; resize: horizontal; display: flex; flex-direction: column; }
+  #tr[hidden] { display: none; }
+  #tr.full { inset: 0 !important; width: 100vw !important; height: 100vh; height: 100dvh; max-width: none; border-radius: 0; resize: none; box-shadow: none; padding-top: env(safe-area-inset-top, 0px); }
+  #tr.full .bar2 { cursor: default; }
+  #tr.full .vid { flex: 1; aspect-ratio: auto; min-height: 0; }
+  #tr .bar2 { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; cursor: move; user-select: none; touch-action: none; font-size: 13px; background: #222; }
+  #tr .ttl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
+  #tr a { color: #9cc0ff; font-size: 12px; white-space: nowrap; }
+  #tr button { background: none; border: 0; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+  #tr .vid { aspect-ratio: 16 / 9; width: 100%; background: #000; }
+  #tr iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .glabel { color: var(--pg-muted); font-size: 13px; margin-right: 2px; }
+  h2.grp { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  h2.grp .chev { width: 26px; height: 26px; grid-row: auto; }
+  h2.grp .chev { color: var(--pg-muted); }
+  h2.grp .chev:hover { background: var(--line); color: var(--pg-text); }
+  .row.watched { opacity: .55; }
+  .row.watched .title { text-decoration: line-through; }
+  .title { font-weight: bold; font-size: 16px; }
+  .newdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e5342d; margin-left: 7px; vertical-align: middle; box-shadow: 0 0 0 2px var(--card); }
+  a.tl { color: inherit; text-decoration: none; }
+  a.tl:hover, a.tl:focus-visible { text-decoration: underline; }
+  a.artlink { text-decoration: none; display: block; width: 100%; height: 100%; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .right { text-align: right; min-width: 150px; }
+  .date { font-weight: bold; }
+  .days { color: var(--muted); font-size: 13px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .b { border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: bold; }
+  .b.ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .b.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .b.info { background: var(--info-bg); color: var(--info-ink); }
+  .note { grid-column: 3 / -1; font-size: 13px; }
+  .src { grid-column: 3 / -1; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .src label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .empty { color: var(--pg-muted); padding: 24px 0; }
+  footer { margin-top: 36px; color: var(--pg-muted); font-size: 12px; }
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 30px 96px 1fr; }
+    .row.collapsed { grid-template-columns: 30px 1fr auto; }
+    .art { width: 96px; height: 96px; grid-row: 1 / span 2; }
+    .row > .main { grid-column: 3; }
+    .row > .right { grid-column: 3; grid-row: 2; text-align: left; }
+    .row.collapsed > .main { grid-column: 2; }
+    .row.collapsed > .right { grid-column: 3; grid-row: 1; text-align: right; }
+    .desc, .note, .src { grid-column: 1 / -1; }
+    .topsearch { position: static; display: block; width: 100%; margin: 0 0 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <input class="search topsearch" id="q" type="search" placeholder="Sök filmer" aria-label="Sök filmer">
+  <h1>Filmbevakning: högt betygsatta filmer på streaming</h1>
+  <p class="sub">Högt betygsatta filmer på streamingtjänster i Sverige. Senast kontrollerad <span id="checked">–</span>. <span id="live"></span></p>
+  <p class="sub" id="nextup"></p>
+  <div class="bar" id="bar"></div>
+  <div class="bar" id="genres"></div>
+  <div class="bar" id="viewbar" style="margin:-6px 0 14px"></div>
+  <div id="out"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  <footer>
+    Datum markerade som Rapporterad kommer från internationella eller sekundära tablåer och kan skilja sig i Sverige. Filmer som redan finns på tjänsten visas som Streamas.
+    Betyg: Rotten Tomatoes kritikerbetyg (Tomatometer) och Metacritic Metascore. Barnfilmer ingår inte.
+    Röd prick betyder att titeln lades till de senaste två veckorna. Sidversion 1. Uppdateras varje vecka, på fredagar. Valet att dölja en titel sparas bara i den här webbläsaren.
+  </footer>
+</div>
+<div id="tr" hidden role="dialog" aria-label="Trailer">
+  <div class="bar2" id="trbar"><span class="ttl" id="trtitle"></span><a id="trlink" target="_blank" rel="noopener">Öppna på YouTube</a><button id="trx" aria-label="Stäng trailern">×</button></div>
+  <div class="vid" id="trvid"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let DATA = [], loaded = false, query = "", showWatched = false;
+const serviceSel = new Set(), genreSel = new Set();   // empty = "Alla"
+
+const GENRES = [["Drama", /drama/i, "Drama"], ["Comedy", /comed|sitcom/i, "Komedi"], ["Sci-fi", /sci-?fi|science/i, "Sci-fi"], ["Fantasy", /fantasy/i, "Fantasy"], ["Thriller", /thriller|mystery|spy/i, "Thriller"],
+  ["Crime", /crime/i, "Kriminal"], ["Horror", /horror/i, "Skräck"], ["Action", /action|adventure/i, "Action"], ["Documentary", /documentar|true crime|nature|history/i, "Dokumentär"],
+  ["Reality", /reality|game show|talk|dating|competition/i, "Reality"], ["Animation", /animat|anime|cartoon|children/i, "Animation"]];
+const GLABEL = Object.fromEntries(GENRES.map(g => [g[0], g[2]]));
+const genreText = (r) => r.genre || "";
+let compact = false; try { compact = localStorage.getItem("m_compact") === "1"; } catch (e) {}
+const META = {};
+const CHEV = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let rowOv = {}, grpCollapsed = {};   // per-row overrides (true = collapsed) and collapsed service groups
+try { rowOv = JSON.parse(localStorage.getItem("m_rowOv") || "{}"); grpCollapsed = JSON.parse(localStorage.getItem("m_grpCollapsed") || "{}"); } catch (e) {}
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const isCollapsed = (t) => (t in rowOv) ? rowOv[t] : compact;
+const openDesc = new Set(); // ids whose full description is expanded
+
+function loadWatched() { try { return JSON.parse(localStorage.getItem("m_watched") || "{}"); } catch (e) { return {}; } }
+function saveWatched(w) { try { localStorage.setItem("m_watched", JSON.stringify(w)); } catch (e) {} }
+let watched = loadWatched();
+// A "m_watched" tick is remembered together with the title and date it was made for. If the entry later changes
+// (a new season gets a new title/date), the tick no longer matches, is dropped, and the entry shows up again.
+const wKey = (r) => r.slug || r.title;
+const wSig = (r) => r.title + "|" + (r.date || "");
+function isWatched(r) {
+  const k = wKey(r);
+  if (watched[r.title] === true && k !== r.title) { watched[k] = wSig(r); delete watched[r.title]; saveWatched(watched); return true; } // old format
+  const v = watched[k];
+  if (!v) return false;
+  if (v === true) { watched[k] = wSig(r); saveWatched(watched); return true; }
+  if (v !== wSig(r)) { delete watched[k]; saveWatched(watched); return false; }
+  return true;
+}
+
+function daysUntil(iso) {
+  if (!iso) return null;
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((new Date(iso + "T00:00:00") - now) / 86400000);
+}
+function daysText(n) {
+  if (n === null) return "";
+  if (n < 0) return "Ute nu";
+  if (n === 0) return "Idag";
+  if (n === 1) return "Imorgon";
+  return "Om " + n + " dagar";
+}
+// ---- Swedish display text. The data file keeps stable English values for type/status/genre (used for matching);
+// the page translates them for display only. ----
+const T_TYPE = { "New on streaming": "Ny på streaming", "Top rated": "Topprankad" };
+const T_STATUS = { "Confirmed": "Bekräftad", "Reported": "Rapporterad", "TBA": "Ej klart", "Date TBC": "Datum ej klart", "Streaming": "Streamas" };
+const tType = (t) => T_TYPE[t] || t || "";
+const tStatus = (t) => T_STATUS[t] || t || "";
+const MONTHS_SV = { Jan: "jan", Feb: "feb", Mar: "mars", Apr: "apr", May: "maj", Jun: "juni", Jul: "juli", Aug: "aug", Sep: "sep", Oct: "okt", Nov: "nov", Dec: "dec" };
+function tDate(t) {
+  return String(t || "").replace(/^Streaming now$/i, "Streamas nu").replace(/\((?:date )?T(?:BA|BC)\)/i, "(datum ej klart)")
+    .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (m) => MONTHS_SV[m]);
+}
+const GENRE_SV = [[/animated fantasy/gi, "animerad fantasy"], [/adult animation/gi, "vuxenanimation"], [/historical drama/gi, "historiskt drama"], [/period drama/gi, "kostymdrama"],
+  [/sports drama/gi, "sportdrama"], [/medical drama/gi, "sjukhusdrama"], [/crime drama/gi, "kriminaldrama"], [/comedy drama/gi, "komedidrama"], [/dark comedy/gi, "mörk komedi"],
+  [/christmas calendar/gi, "julkalender"], [/spy thriller/gi, "spionthriller"], [/sci-fi thriller/gi, "sci-fi-thriller"], [/sci-fi drama/gi, "sci-fi-drama"],
+  [/science-fiction/gi, "sci-fi"], [/superhero satire/gi, "superhjältesatir"], [/superhero/gi, "superhjälte"], [/heist/gi, "kupp"], [/mystery/gi, "mysterium"],
+  [/crime/gi, "kriminal"], [/comedy/gi, "komedi"], [/drama/gi, "drama"], [/action/gi, "action"], [/adventure/gi, "äventyr"], [/thriller/gi, "thriller"], [/horror/gi, "skräck"],
+  [/romance/gi, "romantik"], [/history/gi, "historia"], [/\bwar\b/gi, "krig"], [/western/gi, "western"], [/family/gi, "familj"], [/music/gi, "musik"], [/medical/gi, "sjukhus"],
+  [/sports/gi, "sport"], [/anime/gi, "anime"], [/legal/gi, "juridik"], [/espionage/gi, "spionage"], [/supernatural/gi, "övernaturligt"], [/documentary/gi, "dokumentär"],
+  [/reality/gi, "reality"], [/animation/gi, "animation"], [/fantasy/gi, "fantasy"]];
+function tGenre(t) {
+  let o = String(t || ""); GENRE_SV.forEach(([re, sv]) => { o = o.replace(re, sv); });
+  return o ? o.charAt(0).toUpperCase() + o.slice(1) : "";
+}
+function statusClass(s) { s = s || ""; return s.startsWith("Confirmed") ? "ok" : (s === "TBA" || s === "Date TBC") ? "warn" : "info"; }
+
+function renderBar() {
+  const services = [...new Set(DATA.map(r => r.service))].sort();
+  [...serviceSel].forEach(x => { if (!services.includes(x)) serviceSel.delete(x); });
+  const present = GENRES.filter(([n, re]) => DATA.some(r => re.test(genreText(r)))).map(g => g[0]);
+  [...genreSel].forEach(x => { if (!present.includes(x)) genreSel.delete(x); });
+  $("#viewbar").innerHTML = `<button class="chip viewbtn" id="view" aria-pressed="false">${compact ? "Fäll ut alla" : "Fäll ihop alla"}</button>` +
+    `<label class="toggle"><input type="checkbox" id="hw" ${showWatched ? "checked" : ""}> Visa dolda</label>`;
+  $("#bar").innerHTML = '<span class="glabel">Tjänster</span>' + ["All", ...services].map(s =>
+    `<button class="chip" data-s="${esc(s)}" aria-pressed="${s === "All" ? serviceSel.size === 0 : serviceSel.has(s)}">${s === "All" ? "Alla" : esc(s)}</button>`).join("");
+  $("#genres").innerHTML = '<span class="glabel">Genre</span>' + ["All", ...present].map(g => `<button class="chip" data-gn="${esc(g)}" aria-pressed="${g === "All" ? genreSel.size === 0 : genreSel.has(g)}">${g === "All" ? "Alla" : esc(GLABEL[g] || g)}</button>`).join("");
+  document.querySelectorAll(".chip[data-gn]").forEach(b => b.onclick = () => { const g = b.dataset.gn; if (g === "All") genreSel.clear(); else if (genreSel.has(g)) genreSel.delete(g); else genreSel.add(g); render(); });
+  $("#view").onclick = () => { compact = !compact; rowOv = {}; grpCollapsed = {}; try { localStorage.setItem("m_compact", compact ? "1" : "0"); } catch (e) {} keep("m_rowOv", rowOv); keep("m_grpCollapsed", grpCollapsed); render(); };
+  document.querySelectorAll(".chip[data-s]").forEach(b => b.onclick = () => { const v = b.dataset.s; if (v === "All") serviceSel.clear(); else if (serviceSel.has(v)) serviceSel.delete(v); else serviceSel.add(v); render(); });
+  $("#hw").onchange = (e) => { showWatched = e.target.checked; renderList(); };
+}
+
+function renderList() {
+  if (!loaded) return;
+  if (!DATA.length) { $("#out").innerHTML = '<p class="empty">Filmlistan är tom. Den fylls på vid nästa veckouppdatering.</p>'; return; }
+  const rows = DATA.filter(r =>
+    (!serviceSel.size || serviceSel.has(r.service)) &&
+    (!genreSel.size || [...genreSel].some(n => (GENRES.find(g => g[0] === n)[1]).test(genreText(r)))) &&
+    (!query || r.title.toLowerCase().includes(query) || (r.genre || "").toLowerCase().includes(query)) &&
+    (showWatched || !isWatched(r)));
+  if (!rows.length) { $("#out").innerHTML = '<p class="empty">Inget matchar.</p>'; return; }
+  const by = {};
+  rows.forEach(r => (by[r.service] = by[r.service] || []).push(r));
+  $("#out").innerHTML = Object.keys(by).sort().map(s => {
+    const list = by[s].slice().sort((a, b) => {
+      const fa = a.date && daysUntil(a.date) > -15, fb = b.date && daysUntil(b.date) > -15;
+      if (fa !== fb) return fa ? -1 : 1;
+      if (fa && fb) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+      return (b.rt || 0) - (a.rt || 0) || a.title.localeCompare(b.title);
+    });
+    const gc = !!grpCollapsed[s];
+    return `<h2 class="grp${gc ? " collapsed" : ""}" data-g="${esc(s)}" role="button" tabindex="0" aria-expanded="${!gc}"><button class="chev" tabindex="-1" aria-hidden="true">${CHEV}</button>${esc(s)}<span>${list.length} ${list.length === 1 ? "titel" : "titlar"}</span></h2>` +
+      (gc ? "" : '<div class="grid">') +
+      (gc ? [] : list).map(r => {
+        const n = daysUntil(r.date), isW = isWatched(r);
+        const k = keyOf(r), m = { desc: r.desc, img: r.poster };
+        const full = m.desc || "", isOpen = openDesc.has(k);
+        const descHtml = !full ? "" : full.length <= 160
+          ? esc(full)
+          : isOpen
+          ? esc(full) + ` <button class="more" data-l="${esc(k)}" title="Visa mindre">visa mindre</button>`
+          : esc(full.slice(0, 160).replace(/\s+\S*$/, "")) + ` <button class="more" data-d="${esc(k)}" title="Visa hela beskrivningen">…</button>`;
+        const col = isCollapsed(r.title);
+        const chev = `<button class="chev" data-c="${esc(r.title)}" aria-expanded="${!col}" aria-label="${col ? "Fäll ut" : "Fäll ihop"} ${esc(r.title)}" title="${col ? "Fäll ut" : "Fäll ihop"}">${CHEV}</button>`;
+        if (col) return `<div class="row collapsed${isW ? " watched" : ""}">${chev}
+          <div class="main"><div class="title">${aTitle(r)}</div></div>
+          <div class="right"><span class="date">${esc(tDate(r.dateLabel))}</span></div></div>`;
+        return `<div class="row${isW ? " watched" : ""}">${chev}
+          <div class="art">${linkOf(r) ? `<a class="artlink" href="${esc(linkOf(r))}" target="_blank" rel="noopener noreferrer" aria-label="Öppna ${esc(r.title)} på ${esc(r.service)}">` : ""}${m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="ph"><b>${esc(r.title)}</b><span>${esc(r.year || "")}</span></div>`}${linkOf(r) ? "</a>" : ""}</div>
+          <div class="main"><div class="title">${aTitle(r)}</div>
+            <div class="meta">${esc([r.year, tGenre(r.genre), r.runtime ? fmtRt(r.runtime) : "", r.director ? "Regi: " + r.director : ""].filter(Boolean).join(" • "))}</div>
+            <div class="badges">
+              ${r.topRated ? `<span class="b ok">★ Topprankad</span>` : ""}${(!r.topRated || r.date) ? `<span class="b ${statusClass(r.status)}">${esc(tStatus(r.status))}</span>` : ""}
+              ${r.rt != null ? `<span class="b info" title="${r.rtCount ? esc(r.rtCount) + " recensioner" : ""}">RT ${esc(r.rt)}%</span>` : ""}
+              ${r.mc != null ? `<span class="b info">MC ${esc(r.mc)}</span>` : ""}
+            </div></div>
+          <div class="right"><div class="date">${esc(tDate(r.dateLabel))}</div><div class="days">${daysText(n)}</div></div>
+          ${descHtml ? `<div class="desc">${descHtml}</div>` : ""}
+          ${r.notes ? `<div class="note">${esc(r.notes)}</div>` : ""}
+          <div class="src"><span>Källa: ${esc(r.source)}</span>
+            <span class="acts">${(r.date && n !== null && n > 0) ? `<button class="calbtn" data-cal="${esc(r.title)}" title="Ladda ner en kalenderhändelse med påminnelse (dagen filmen kommer till tjänsten)">📅 Lägg i kalendern</button>` : ""}${r.trailer ? `<button class="trbtn" data-tr="${esc(r.trailer)}" data-tt="${esc(r.title)}">▶ Se trailer</button>` : ""}
+            <label><input type="checkbox" data-t="${esc(wKey(r))}" ${isW ? "checked" : ""}> Dölj</label></span></div>
+        </div>`;
+      }).join("") + (gc ? "" : "</div>");
+  }).join("");
+  document.querySelectorAll("button[data-cal]").forEach(b => b.onclick = () => { const r = DATA.find(x => x.title === b.dataset.cal); if (r) downloadIcs(r); });
+  document.querySelectorAll("button[data-tr]").forEach(b => b.onclick = () => openTrailer(b.dataset.tr, b.dataset.tt));
+  document.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => {
+    const t = b.dataset.c; rowOv[t] = !isCollapsed(t); keep("m_rowOv", rowOv); renderList();
+  });
+  document.querySelectorAll("h2.grp").forEach(g => {
+    const flip = () => { const s = g.dataset.g; grpCollapsed[s] = !grpCollapsed[s]; if (!grpCollapsed[s]) delete grpCollapsed[s]; keep("m_grpCollapsed", grpCollapsed); renderList(); };
+    g.onclick = flip; g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+  });
+  document.querySelectorAll('button[data-l]').forEach(b => b.onclick = () => { openDesc.delete(b.dataset.l); renderList(); });
+  document.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => { openDesc.add(b.dataset.d); renderList(); });
+  document.querySelectorAll('input[data-t]').forEach(c => c.onchange = () => {
+    if (c.checked) { const r = DATA.find(x => wKey(x) === c.dataset.t); watched[c.dataset.t] = r ? wSig(r) : true; } else delete watched[c.dataset.t];
+    saveWatched(watched); renderList();
+  });
+}
+function render() { renderBar(); renderList(); }
+
+// ---- Floating trailer window: drag by the title bar, resize from the lower edge; Esc or × closes it ----
+const isPhone = () => matchMedia("(max-width: 560px), (pointer: coarse) and (max-width: 900px)").matches;
+function openTrailer(id, title) {
+  if (!/^[\w-]{6,20}$/.test(id)) return;
+  const box = $("#tr"), phone = isPhone();
+  $("#trtitle").textContent = title + " \u2013 trailer";
+  $("#trlink").href = "https://www.youtube.com/watch?v=" + id;
+  // playsinline=0 lets iPhones play the video in their own full-screen player
+  $("#trvid").innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0' + (phone ? '&playsinline=0' : '') + '" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  box.hidden = false;
+  box.classList.toggle("full", phone);
+  if (phone) {
+    // phone: cover the whole screen, and ask the browser for real full screen too (needs this tap; ignored where unsupported)
+    box.style.cssText = "";
+    try { const p = box.requestFullscreen && box.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  } else {
+    // desktop: 90% of the window width, but never taller than the window; centred
+    const w = Math.round(Math.max(280, Math.min(innerWidth * 0.9, (innerHeight - 90) * 16 / 9)));
+    const h = Math.round(w * 9 / 16) + 36;
+    box.style.width = w + "px";
+    box.style.left = Math.round((innerWidth - w) / 2) + "px";
+    box.style.top = Math.max(8, Math.round((innerHeight - h) / 2)) + "px";
+    box.style.right = "auto"; box.style.bottom = "auto";
+  }
+}
+function closeTrailer() {
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+  $("#trvid").innerHTML = ""; $("#tr").hidden = true;
+}
+$("#trx").onclick = closeTrailer;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tr").hidden) closeTrailer(); });
+(() => {
+  const box = $("#tr"), bar = $("#trbar"); let dx = 0, dy = 0, drag = false;
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("a,button") || box.classList.contains("full")) return;
+    const r = box.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; drag = true;
+    box.style.left = r.left + "px"; box.style.top = r.top + "px"; box.style.right = "auto"; box.style.bottom = "auto";
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const x = Math.min(Math.max(0, e.clientX - dx), innerWidth - 80), y = Math.min(Math.max(0, e.clientY - dy), innerHeight - 40);
+    box.style.left = x + "px"; box.style.top = y + "px";
+  });
+  const end = () => { drag = false; };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+})();
+$("#q").oninput = (e) => { query = e.target.value.toLowerCase(); renderList(); };
+render();
+$("#nextup").textContent = nextUpdateText();
+
+const DATA_URL = "https://raw.githubusercontent.com/mpgfi/streaming-watchlist/main/movies.json";
+(async () => {
+  const timer = setTimeout(() => { if (!loaded) $("#live").textContent = "Försöker fortfarande nå datan…"; }, 10000);
+  try {
+    const r = await fetch(DATA_URL, { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    DATA = j.movies || [];
+    if (j.lastChecked) $("#checked").textContent = tDate(j.lastChecked);
+    $("#live").textContent = "";
+  } catch (e) {
+    $("#out").innerHTML = '<p class="empty">Det gick inte att ladda filmlistan just nu. Försök igen senare.</p>';
+  }
+  clearTimeout(timer); loaded = true;
+  if (DATA.length) render();
+})();
+
+const strip = (html) => { const d = document.createElement("div"); d.innerHTML = html || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
+const SEARCH = {
+  "Netflix": q => "https://www.netflix.com/search?q=" + q,
+  "HBO Max": q => "https://play.hbomax.com/search/result?q=" + q,
+  "Disney+": q => "https://www.disneyplus.com/sv-se/search/" + q,
+  "Prime Video": q => "https://www.primevideo.com/search/?phrase=" + q,
+  "Apple TV": q => "https://tv.apple.com/se/search?term=" + q,
+  "SkyShowtime": q => "https://www.google.com/search?q=" + q + "+site%3Askyshowtime.com",
+  "SVT Play": q => "https://www.svtplay.se/sok?q=" + q,
+  "TV4 Play": q => "https://www.tv4play.se/sok?q=" + q
+};
+function linkOf(r) {
+  if (r.url) return r.url;
+  const f = SEARCH[r.service]; if (!f) return "";
+  return f(encodeURIComponent(r.title.replace(/\s*\([^)]*\)\s*$/, "")));
+}
+// Red dot on entries added to the list in the last 14 days (data field "added", ISO date).
+const isNew = (r) => { const n = daysUntil(r.added); return n !== null && n <= 0 && n >= -14; };
+const aTitle = (r) => { const u = linkOf(r); return (u ? `<a class="tl" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Öppna på ${esc(r.service)}">${esc(r.title)}</a>` : esc(r.title)) + (isNew(r) ? '<span class="newdot" role="img" aria-label="Ny i listan" title="Ny i listan"></span>' : ""); };
+
+// Calendar reminder: builds a standard .ics file (all-day event on the premiere date, alert at 09:00 that day)
+// which Apple Calendar (and Google/Outlook) opens as a new event.
+function icsEsc(t) { return String(t || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+function icsFold(line) { const out = []; while (line.length > 74) { out.push(line.slice(0, 74)); line = " " + line.slice(74); } out.push(line); return out.join("\r\n"); }
+function downloadIcs(r) {
+  const d0 = r.date.replace(/-/g, "");
+  const nx = new Date(r.date + "T00:00:00"); nx.setDate(nx.getDate() + 1);
+  const d1 = nx.getFullYear() + String(nx.getMonth() + 1).padStart(2, "0") + String(nx.getDate()).padStart(2, "0");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const url = linkOf(r);
+  const desc = [tType(r.type), tGenre(r.genre), "På " + r.service + " i Sverige", tDate(r.dateLabel), url].filter(Boolean).join(" \u2022 ");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Streaming watchlist//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", "UID:" + (r.slug || r.title.replace(/\W+/g, "-")) + "-" + d0 + "@streaming-watchlist", "DTSTAMP:" + stamp,
+    "DTSTART;VALUE=DATE:" + d0, "DTEND;VALUE=DATE:" + d1,
+    "SUMMARY:" + icsEsc("Streampremiär: " + r.title + " (" + r.service + ")"), "DESCRIPTION:" + icsEsc(desc)];
+  if (url) lines.push("URL:" + url);
+  lines.push("TRANSP:TRANSPARENT", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(r.title + " finns idag på " + r.service),
+    "TRIGGER;RELATED=START:PT9H", "END:VALARM", "END:VEVENT", "END:VCALENDAR");
+  const blob = new Blob([lines.map(icsFold).join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = (r.slug || "premiere") + ".ics";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+// The list is refreshed every Friday at 10:00 Swedish time. Work out the next such moment (in Swedish clock time).
+function nextUpdateText() {
+  const tz = "Europe/Stockholm";
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", weekday: "short", hour12: false }).formatToParts(new Date());
+  const g = (t) => parts.find(p => p.type === t).value;
+  const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(g("weekday"));
+  const mins = (+g("hour") % 24) * 60 + +g("minute");
+  let add = (5 - wd + 7) % 7;
+  if (add === 0 && mins >= 600) add = 7;
+  const d = new Date(Date.UTC(+g("year"), +g("month") - 1, +g("day") + add, 12));
+  return "Nästa uppdatering: " + d.toLocaleDateString("sv-SE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " vid ca 10:00.";
+}
+const keyOf = (r) => r.slug || r.title;
+const norm = (s) => String(s).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
+const NET = { "Netflix": /netflix/i, "HBO Max": /hbo|max|discovery|tlc|investigation|hgtv|food|animal planet|travel|cnn|tnt|trutv|cartoon|adult swim|warner|oprah|own|lifetime|a&e/i,
+  "Disney+": /disney|hulu|fx|abc|nat geo|national geographic|freeform|marvel/i, "Prime Video": /prime|amazon|freevee/i, "Apple TV": /apple/i,
+  "SkyShowtime": /paramount|showtime|cbs|sky|mtv|nickelodeon|comedy central|bet|vh1/i,
+  "SVT Play": /svt/i, "TV4 Play": /tv4|c more|cmore/i };
+const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+function fmtRt(m) { const h = Math.floor(m / 60), mm = m % 60; return h ? h + " tim" + (mm ? " " + mm + " min" : "") : mm + " min"; }
+</script>
+</body>
+</html>
