@@ -1,5 +1,5 @@
 {
- "lastChecked": "11 Dec 2026",
+ "lastChecked": "18 Dec 2026",
  "shows": [
   {
    "title": "Harry Potter (HBO series)",
@@ -34,21 +34,6 @@
    "major": true
   },
   {
-   "title": "Den ofrivillige tomten",
-   "service": "SVT Play",
-   "type": "New series",
-   "genre": "Christmas calendar",
-   "date": "2026-12-01",
-   "dateLabel": "1 Dec 2026",
-   "status": "Confirmed",
-   "notes": "SVT:s julkalender 2026, av Hampus Nessvold",
-   "source": "hurbra.se, svt.se",
-   "rt": null,
-   "mc": null,
-   "slug": "den-ofrivillige-tomten",
-   "major": true
-  },
-  {
    "title": "Tunna blå linjen (Christmas special)",
    "service": "SVT Play",
    "type": "Returning season",
@@ -61,21 +46,6 @@
    "rt": null,
    "mc": null,
    "slug": "tunna-bla-linjen-christmas-special",
-   "major": true
-  },
-  {
-   "title": "Beck 55: Syndens lön",
-   "service": "TV4 Play",
-   "type": "Returning season",
-   "genre": "Crime drama",
-   "date": "2026-11-27",
-   "dateLabel": "27 Nov 2026",
-   "status": "Confirmed",
-   "notes": "På TV4 Play Plus. Valter Skarsgård och Peter Haber; Martin Beck bestämmer sig för att lämna resursgruppen",
-   "source": "press.tv4.se",
-   "rt": null,
-   "mc": null,
-   "slug": "beck-55-syndens-lon",
    "major": true
   },
   {
@@ -94,21 +64,6 @@
    "tvmazeId": 48830,
    "major": true,
    "topRated": true
-  },
-  {
-   "title": "Bad Monkey (S2)",
-   "service": "Apple TV",
-   "type": "Returning season",
-   "genre": "Crime comedy",
-   "date": "2026-12-02",
-   "dateLabel": "2 Dec 2026",
-   "status": "Reported",
-   "notes": "Vince Vaughn är tillbaka i kriminalkomedin. Officiellt datum från Apple. Apple TV-original lanseras världen över, även i Sverige.",
-   "source": "mactech.com, tvline.com",
-   "rt": null,
-   "mc": null,
-   "slug": "bad-monkey-s2",
-   "major": true
   },
   {
    "title": "Emily in Paris (S6)",
@@ -525,38 +480,6 @@
    "topRated": true
   },
   {
-   "title": "Trinity",
-   "service": "Netflix",
-   "type": "New series",
-   "genre": "Thriller",
-   "date": "2026-12-01",
-   "dateLabel": "1 Dec 2026",
-   "status": "Confirmed",
-   "notes": "Thriller av Jed Mercurio med Gugu Mbatha-Raw och Richard Madden. Netflix-original lanseras världen över, även i Sverige.",
-   "source": "hurbra.se, whats-on-netflix.com",
-   "rt": null,
-   "mc": null,
-   "slug": "trinity",
-   "major": true,
-   "added": "2026-11-17"
-  },
-  {
-   "title": "Pride and Prejudice",
-   "service": "Netflix",
-   "type": "New series",
-   "genre": "Period drama",
-   "date": "2026-12-03",
-   "dateLabel": "3 Dec 2026",
-   "status": "Confirmed",
-   "notes": "Miniserie i sex delar med Emma Corrin och Jack Lowden. Netflix-original lanseras världen över, även i Sverige.",
-   "source": "hurbra.se, whats-on-netflix.com",
-   "rt": null,
-   "mc": null,
-   "slug": "pride-and-prejudice",
-   "major": true,
-   "added": "2026-11-17"
-  },
-  {
    "title": "The Murder of JonBenét Ramsey",
    "service": "Netflix",
    "type": "New series",
@@ -587,22 +510,6 @@
    "slug": "the-are-murders-s2",
    "major": true,
    "added": "2026-11-20"
-  },
-  {
-   "title": "Rivals (S2)",
-   "service": "Disney+",
-   "type": "Returning season",
-   "genre": "Comedy drama",
-   "date": "2026-12-02",
-   "dateLabel": "2 Dec 2026",
-   "status": "Confirmed",
-   "notes": "Sista säsongen",
-   "source": "moviezine.se",
-   "rt": 95,
-   "mc": null,
-   "slug": "rivals-s2",
-   "major": true,
-   "added": "2026-12-04"
   },
   {
    "title": "Abbott Elementary (S6)",
@@ -779,6 +686,22 @@
    "slug": "kennedy",
    "major": true,
    "added": "2026-12-11"
+  },
+  {
+   "title": "Blue Eye Samurai (S2)",
+   "service": "Netflix",
+   "type": "Returning season",
+   "genre": "Animation",
+   "date": "2027-01-19",
+   "dateLabel": "19 Jan 2027",
+   "status": "Confirmed",
+   "notes": "Andra säsongen av den hyllade animerade samurajserien. Netflix-original lanseras världen över, även i Sverige.",
+   "source": "moviezine.se, whats-on-netflix.com",
+   "rt": null,
+   "mc": null,
+   "slug": "blue-eye-samurai-s2",
+   "major": true,
+   "added": "2026-12-18"
   }
  ]
 }
