@@ -1,5 +1,5 @@
 {
- "lastChecked": "19 Dec 2026",
+ "lastChecked": "25 Dec 2026",
  "movies": [
   {
    "title": "Roma",
@@ -518,13 +518,13 @@
    "dateLabel": "23 Dec 2026",
    "year": 2026,
    "genre": "Crime, Drama, Comedy",
-   "rt": 83,
-   "rtCount": 60,
+   "rt": 78,
+   "rtCount": 230,
    "mc": null,
-   "runtime": null,
+   "runtime": 143,
    "director": "David Fincher",
    "desc": "Brad Pitt är tillbaka som stuntmannen Cliff Booth i Hollywood 1977. Manus av Quentin Tarantino, regi av David Fincher. Biopremiär i IMAX 25 november.",
-   "notes": "Netflix officiella datum. Betyget (83 %) är från de första recensionerna och kan ändras.",
+   "notes": "Netflix officiella datum. Streamas sedan 23 dec. Betyget (78 %, 230 recensioner) har sjunkit sedan de första recensionerna.",
    "source": "Netflix / Rotten Tomatoes",
    "added": "2026-12-18",
    "poster": "https://image.tmdb.org/t/p/w342/5jO6rhfethzH7xdWl6KCOxCNCzQ.jpg",
